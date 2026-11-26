@@ -2,7 +2,7 @@
 # ____
 
 let
-  myEmacs = (pkgs.emacs.override {
+  myEmacs = (pkgs.emacs-pgtk.override {
     withTreeSitter = true;
     withNativeCompilation = true;
   });
