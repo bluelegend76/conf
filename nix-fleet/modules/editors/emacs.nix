@@ -268,6 +268,78 @@ in {
                 (:session . "hylang-jupyter")
                 (:kernel . "hylang-jupyter"))))
 
+
+      ;; ============================================================
+      ;; HY IN ORG BABEL — Hy blocks run inside the Python session
+      ;; (inlined ob-hy-py: shares one namespace with jupyter-python blocks)
+      ;; ============================================================
+      (require 'ob)
+      (require 'ob-python)
+
+      ;; Provided by emacs-jupyter; loaded on demand by the `jupyter' backend.
+      (declare-function org-babel-execute:jupyter "ob-jupyter" (body params))
+
+      (defcustom org-babel-hy-py-backend 'python
+        "Backend that runs Hy blocks: `python' (ob-python) or `jupyter'."
+        :group 'org-babel
+        :type '(choice (const python) (const jupyter)))
+
+      (defcustom org-babel-hy-py-kernel "python3"
+        "Default Jupyter kernel for Hy blocks (jupyter backend only)."
+        :group 'org-babel
+        :type 'string)
+
+      (add-to-list 'org-babel-tangle-lang-exts '("hy" . "hy"))
+      (defvar org-babel-default-header-args:hy '())
+
+      (defun org-babel-hy-py--session-p (params)
+        (let ((s (cdr (assq :session params))))
+          (and s (not (equal s "none")))))
+
+      (defun org-babel-hy-py--wrap (body params)
+        "Return Python source that evaluates the Hy source BODY."
+        (let ((b64 (base64-encode-string (encode-coding-string body 'utf-8) t))
+              (value-p (eq (cdr (assq :result-type params)) 'value)))
+          (concat
+           "import base64 as _b64, hy as _hy\n"
+           (format "_hy_r = _hy.eval(_hy.read_many(_b64.b64decode('%s').decode('utf-8')), locals=globals(), globals=globals())\n" b64)
+           (cond ((eq org-babel-hy-py-backend 'jupyter) "_hy_r\n") ; notebook-style: last value is shown
+                 ((not value-p) "")
+                 ((org-babel-hy-py--session-p params) "_hy_r\n")
+                 (t "return _hy_r\n")))))
+
+      (defun org-babel-execute:hy (body params)
+        "Execute a block of Hy code by way of a Python backend."
+        (let ((code (org-babel-hy-py--wrap body params)))
+          (pcase org-babel-hy-py-backend
+            ('python (org-babel-execute:python code params))
+            ('jupyter
+             (require 'ob-jupyter)
+             (let ((params (copy-sequence params)))
+               (unless (cdr (assq :kernel params))
+                 (push (cons :kernel org-babel-hy-py-kernel) params))
+               (unless (cdr (assq :async params))
+                 (push (cons :async "no") params))
+               (org-babel-execute:jupyter code params)))
+            (_ (error "Unknown `org-babel-hy-py-backend': %S" org-babel-hy-py-backend)))))
+
+      ;; Hy blocks use the SAME session + kernel as the Python blocks (line ~266),
+      ;; which is what makes them share one namespace.
+      (setq org-babel-hy-py-backend 'jupyter)
+      (setq org-babel-default-header-args:hy
+            '((:async . "no")
+              (:session . "hylang-jupyter")
+              (:kernel . "hylang-jupyter")))
+      ;; Workaround: emacs-jupyter builds :RESULTS: drawers without
+      ;; blank-line counts, which newer Org's drawer interpreter rejects.
+      (define-advice org-element-drawer-interpreter
+          (:around (orig drawer contents) my/fill-drawer-blanks)
+        (dolist (prop '(:pre-blank :post-blank))
+          (unless (org-element-property prop drawer)
+            (org-element-put-property drawer prop 0)))
+        (funcall orig drawer contents))
+
+
       ;; Native LilyPond major-mode (from LilyPond's own bundled elisp,
       ;; wrapped via emacsPackages.trivialBuild in emacs.nix)
       (use-package lilypond-mode
