@@ -232,4 +232,16 @@ vim.lsp.config('lua_ls', {
 })
 vim.lsp.enable('lua_ls')
 "))))
-   )))
+  ;; --- IPYTHON + HYLANG ---
+  ;; Source files live in guix-home/files/ (plain files, easy to edit);
+  ;; local-file paths are relative to this .scm file.
+  (simple-service 'ipython-hy-files
+                  home-files-service-type
+                  (list
+                   `(".ipython/extensions/hy_magic.py"
+                     ,(local-file "files/.ipython/extensions/hy_magic.py"
+                                  "hy_magic.py"))
+                   `(".ipython/profile_default/ipython_config.py"
+                     ,(local-file "files/.ipython/profile_default/ipython_config.py"
+                                  "ipython_config.py"))))
+)))
