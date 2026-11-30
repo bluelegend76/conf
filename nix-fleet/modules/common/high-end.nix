@@ -139,7 +139,9 @@ in
 
     appimage-run
 
-    xonsh
+    (xonsh.override {
+      extraPackages = ps: [ ps.hy ps.hyrule ];
+    })
     # (xonsh.withPackages (ps: with ps; [ 
     #   # Add any Python libraries you want available in your shell here
     #   # requests 
