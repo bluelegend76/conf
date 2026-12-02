@@ -244,4 +244,14 @@ vim.lsp.enable('lua_ls')
                    `(".ipython/profile_default/ipython_config.py"
                      ,(local-file "files/.ipython/profile_default/ipython_config.py"
                                   "ipython_config.py"))))
+   ;; --- XONSH + HYLANG ---
+   (simple-service 'xonsh-hy-files
+                   home-files-service-type
+                   (list
+                    `(".xonshrc"
+                      ,(local-file "files/.xonshrc" "xonshrc"))
+                    `(".xonsh_hy/hyutils.hy"
+                      ,(local-file "files/.xonsh_hy/hyutils.hy" "hyutils.hy"))
+                    `(".xonsh_hy/hy_prompt.py"
+                      ,(local-file "files/.xonsh_hy/hy_prompt.py" "hy_prompt.py"))))
 )))

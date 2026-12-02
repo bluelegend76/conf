@@ -1,0 +1,68 @@
+# ~/.xonshrc  -- Hy interop (tested: Hy 1.3.1, xonsh 0.25.0)
+# Loads fine without Hy installed: the Hy tools are then simply skipped.
+import sys, builtins
+from pathlib import Path
+
+try:
+    import hy                  # also installs the .hy import hook (once, globally)
+except ImportError:
+    hy = None
+
+if hy is not None:
+    from xonsh.tools import unthreadable, uncapturable
+
+    HYDIR = Path.home() / ".xonsh_hy"      # hyutils.hy etc. live here
+    sys.path.insert(0, str(HYDIR))
+
+    def _hy_eval(src, extra=None):
+        """Evaluate Hy source in the live Xonsh namespace (globals == locals)."""
+        ns = __xonsh__.ctx
+        if extra:
+            ns.update(extra)
+        res = hy.eval(hy.read_many(src), locals=ns, globals=ns)
+        if res is not None:
+            print(hy.repr(res))
+
+    # h! <hy code>  -- the '!' is essential: it hands over the raw text
+    def _h(args, stdin=None):
+        _hy_eval(" ".join(args))
+    aliases['h'] = _h
+
+    # cmd | hp! <hy code>  -- piped lines arrive as the list `it`
+    def _hp(args, stdin=None):
+        lines = [l.rstrip("\n") for l in stdin] if stdin else []
+        _hy_eval(" ".join(args), {"it": lines})
+    aliases['hp'] = _hp
+
+    # hy-mode: a Hy REPL on the same namespace, with a purple λ prompt
+    @unthreadable
+    @uncapturable
+    def _hy_mode(args, stdin=None):
+        # hy.REPL saves builtins.quit/exit/help; xonsh may not define them
+        missing = [n for n in ("quit", "exit", "help") if not hasattr(builtins, n)]
+        for n in missing:
+            setattr(builtins, n, None)
+        from hy_prompt import make_raw_input    # ~/.xonsh_hy/hy_prompt.py
+        purple, reset = "\033[1;35m", "\033[0m"
+        ns = __xonsh__.ctx
+        repl = hy.REPL(locals=ns)       # NB: the REPL works on a copy of ns
+        before = dict(repl.locals)
+        repl.ps1 = f"{purple}λ{reset} "
+        repl.ps2 = f"{purple}·{reset} "
+        repl.raw_input = make_raw_input(repl)
+        try:
+            repl.run()                  # Ctrl-D (or (quit)) returns to xonsh
+        finally:
+            # copy new/changed names back into xonsh (skip Hy's *1 *2 *3 *e etc.)
+            for k, v in repl.locals.items():
+                if not k.startswith(("_", "*")) and (k not in before or before[k] is not v):
+                    ns[k] = v
+            for n in missing:
+                if getattr(builtins, n, 0) is None:
+                    delattr(builtins, n)
+            # env["XONSH_PTK_INPUT_HOOK"] = old_hook
+    aliases['hy-mode'] = _hy_mode
+
+    # Your own Hy library (macros, helpers): ~/.xonsh_hy/hyutils.hy
+    if (HYDIR / "hyutils.hy").exists():
+        import hyutils
