@@ -6,8 +6,58 @@ from prompt_toolkit.styles.pygments import style_from_pygments_cls
 from pygments.lexers.lisp import HyLexer
 from pygments.styles import get_style_by_name
 
-# Any dark Pygments style works: nord, monokai, dracula, gruvbox-dark, one-dark ...
-STYLE_NAME = "nord"
+STYLE_NAME = "gruvbox-dark"
+# themes-list Pygments: {{{
+# abap
+# algol
+# algol_nu
+# arduino
+# autumn
+# borland
+# bw
+# coffee
+# colorful
+# default
+# dracula
+# emacs
+# friendly
+# friendly_grayscale
+# fruity
+# github-dark
+# gruvbox-dark
+# gruvbox-light
+# igor
+# inkpot
+# lightbulb
+# lilypond
+# lovelace
+# manni
+# material
+# monokai
+# murphy
+# native
+# nord
+# nord-darker
+# one-dark
+# paraiso-dark
+# paraiso-light
+# pastie
+# perldoc
+# rainbow_dash
+# rrt
+# sas
+# solarized-dark
+# solarized-light
+# staroffice
+# stata-dark
+# stata-light
+# tango
+# trac
+# vim
+# vs
+# xcode
+# zenburn
+# }}}
 
 _PAIRS = {"(": ")", "[": "]", "{": "}"}
 
@@ -52,6 +102,7 @@ def make_raw_input(repl):
     session = PromptSession(
         lexer=PygmentsLexer(HyLexer),
         style=style_from_pygments_cls(get_style_by_name(STYLE_NAME)),
+        include_default_pygments_style=False,
     )
 
     def raw_input(prompt=""):
