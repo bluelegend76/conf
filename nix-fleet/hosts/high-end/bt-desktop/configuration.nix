@@ -189,6 +189,9 @@
     mc
     gh # the GitHub CLI
     sqlite sqlitebrowser
+    tmux
+    # tmuxPlugins.dracula
+    # tmuxPlugins.gruvbox
 
     # lua51Packages.yuescript
     yuescript
