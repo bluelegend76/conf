@@ -83,6 +83,8 @@ in {
       hy-mode
       php-mode
       typescript-mode
+      flymake-eslint
+      jest-test-mode
       kotlin-mode
       fsharp-mode apheleia
       dart-mode lsp-dart flutter
@@ -116,6 +118,7 @@ in {
         tree-sitter-go
         tree-sitter-gomod
         tree-sitter-javascript
+        tree-sitter-jsdoc
         tree-sitter-typescript
         tree-sitter-tsx
         tree-sitter-json
@@ -137,7 +140,10 @@ in {
   home.packages = with pkgs; [
     # sqlite    # Critical back-end binary for Org Roam's database indexer
     graphviz  # Allows Org Roam to visually render local node graphs via Graphviz
+    nerd-fonts.symbols-only
   ];
+
+  fonts.fontconfig.enable = true;
 
   # This is the "Bypass" - Writing the file directly to the config-path
   xdg.configFile."emacs/init.el" = {
@@ -178,6 +184,14 @@ in {
 
       (require 'doom-themes)
       (load-theme 'doom-ir-black t)
+
+      ;; Icon glyphs (org-modern checkboxes etc.): fall back to the Nerd symbols font.
+      ;; Runs for each new graphical frame, since the daemon has none at startup.
+      (defun my/setup-symbol-fonts ()
+        (when (display-graphic-p)
+          (set-fontset-font t '(983040 . 1048575) "Symbols Nerd Font Mono")))
+      (add-hook 'server-after-make-frame-hook #'my/setup-symbol-fonts)
+      (my/setup-symbol-fonts)
 
       (use-package pdf-tools
         :mode ("\\.pdf\\'" . pdf-view-mode)
@@ -254,6 +268,8 @@ in {
          '((emacs-lisp . t) ;; usually on by default, but explicit is fine
            (python . t)
            (jupyter . t)   ;; jupyter loaded last, per emacs-jupyter's own recommendation
+           (js . t)
+           (shell . t)
            (latex . t)
            (julia . t)
            (lilypond . t)
@@ -355,6 +371,12 @@ in {
       (with-eval-after-load 'org
         ;; Fontify src-block contents in place, not just in the popped-out edit buffer
         (setq org-src-fontify-natively t))
+
+      ;; Use the tree-sitter mode for js blocks in Org (colours + JSDoc comments)
+      (with-eval-after-load 'org
+        ; Turns off truncation for long lines
+        (setq org-startup-truncated nil)
+        (add-to-list 'org-src-lang-modes '("js" . js-ts)))
 
       ;; ============================================================
       ;; LILYPOND - custom compile+preview, replacing ob-lilypond's own
@@ -1078,6 +1100,57 @@ in {
                       css-ts-mode-hook
                       json-ts-mode-hook))
         (add-hook hook #'eglot-ensure))
+
+      ;; ============================================================
+      ;; TESTS & COMPILATION - Jest via `compile', Evil leader keys
+      ;; ============================================================
+
+      ;; Jest stack lines ("at fn (file:line:col)") become jump-to-error targets
+      (with-eval-after-load 'compile
+        (add-to-list 'compilation-error-regexp-alist-alist
+                     '(jest-stack
+                       "^[ \t]+at \\(?:.+ \\)?(?\\([^() \t\n:]+\\):\\([0-9]+\\):\\([0-9]+\\))?$"
+                       1 2 3))
+        (add-to-list 'compilation-error-regexp-alist 'jest-stack)
+        ;; drop the built-in pattern that mis-splits Jest's file:line:col
+        (setq compilation-error-regexp-alist
+              (delq 'node compilation-error-regexp-alist)))
+
+      ;; Colors in the compilation buffer (and tell Jest that colors are welcome)
+      (add-hook 'compilation-filter-hook #'ansi-color-compilation-filter)
+      (setq compilation-environment '("TERM=xterm-256color" "FORCE_COLOR=1" "CI=true"))
+
+      ;; ,tt = run the project's test command (compile-command) without prompting
+      (defun my/run-tests ()
+        "Run the project's test command (compile-command) without prompting."
+        (interactive)
+        (if (derived-mode-p 'compilation-mode)
+            (recompile)
+          (compile compile-command)))
+
+      (general-define-key
+       :states '(normal visual emacs)
+       :prefix ","
+       "tt" 'my/run-tests)
+
+      ;; Indent with spaces, never tabs. apheleia passes --use-tabs to Prettier
+      ;; when indent-tabs-mode is on, which overrides .prettierrc.json.
+      (setq-default indent-tabs-mode nil)
+      ;; Match .prettierrc.json (tabWidth: 2); apheleia passes these on to Prettier.
+      (setq-default js-indent-level 2)
+      (setq-default typescript-ts-mode-indent-offset 2)
+
+      ;; ESLint diagnostics (flymake) in JS buffers. TS comes later: it needs
+      ;; typescript-eslint, since the current eslint.config.js only matches *.js.
+      (add-hook 'eglot-managed-mode-hook
+                (lambda ()
+                  (when (and (eglot-managed-p) (eq major-mode 'js-ts-mode))
+                    (flymake-eslint-enable))))
+
+      (add-hook 'js-ts-mode-hook #'jest-test-mode)
+      (add-hook 'typescript-ts-mode-hook #'jest-test-mode)
+      (add-hook 'tsx-ts-mode-hook #'jest-test-mode)
+
 
       ;; ============================================================
       ;; RESCRIPT - syntax highlighting and mode
