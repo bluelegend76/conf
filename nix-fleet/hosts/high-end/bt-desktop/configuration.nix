@@ -212,6 +212,25 @@
     })
   ];
 
+
+
+  # NOTE NOTE NOTE: MOVE TO OWN MODULE LATER
+  services.postgresql = {
+    enable = true;
+    # Optional: pin a major version. Without this you get the NixOS release default.
+    # package = pkgs.postgresql_17;
+  
+    ensureDatabases = [ "bluelegend" ];
+    ensureUsers = [
+      {
+        name = "bluelegend";        # use your Linux username
+        ensureDBOwnership = true;     # requires a database with the same name
+      }
+    ];
+  };
+
+
+
   programs.appimage = {
     enable = true;
     binfmt = true;
