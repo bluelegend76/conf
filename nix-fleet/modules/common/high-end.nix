@@ -86,7 +86,7 @@ in
     slurp
     wev
     # Wayland/Plasma Screenrecording
-    gpu-screen-recorder
+    ## gpu-screen-recorder  # Moved to configuration.nix
 
     heimdall-gui
     ## heimdall
@@ -132,8 +132,9 @@ in
 
     imagemagick  # ??
     # TODO: scribus sla2pdf
+    # langs: jpn, ara, gle, chi_sim
     (tesseract.override {
-      enableLanguages = [ "eng" "swe" ];
+      enableLanguages = [ "eng" "swe" "jpn" ];
     })
     parallel
 
