@@ -33,6 +33,8 @@
     powerManagement.enable = false;  # Not included in original conf; = May want to take out later on
   };
 
+  programs.gpu-screen-recorder.enable = true;
+
   zramSwap = {
     enable = true;
     algorithm = "zstd";   # Best compression ratio
