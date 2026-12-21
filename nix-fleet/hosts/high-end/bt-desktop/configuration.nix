@@ -112,6 +112,10 @@
   services.guix.enable = true;
 
   services.openssh.enable = true;
+  # Syncthing: sync protocol (TCP/UDP) and local discovery (UDP)
+  networking.firewall.allowedTCPPorts = [ 22000 ];
+  networking.firewall.allowedUDPPorts = [ 22000 21027 ];
+
   programs.steam = {
     enable = true;
     # Open ports in the firewall for Steam Remote Play
