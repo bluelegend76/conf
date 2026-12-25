@@ -261,4 +261,11 @@ vim.lsp.enable('lua_ls')
   ;                 (list
   ;                  `(".ideavimrc"
   ;                    ,(local-file "files/.ideavimrc" ".ideavimrc"))))
+
+  ;; --- EMACS: EMACS-INIT-CORE (Core Vim habits on Evil) ---
+  (simple-service 'emacs-init-core
+                  home-files-service-type
+                  (list `(".config/emacs/init-core.el"
+                          ,(local-file "files/emacs/init-core.el"
+                                       "init-core.el"))))
 )))

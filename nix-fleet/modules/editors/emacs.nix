@@ -20,6 +20,7 @@ in {
       # evil-commentary (gc, gcc)
       # evil-numbers (i.e. c-a, c-x)
         # evil-goggles
+      # TODO: Activate evil-escape
       doom-themes doom-modeline
       paredit
       mu4e
@@ -1660,6 +1661,12 @@ in {
 
         "ff" 'find-file
         "bb" 'switch-to-buffer)
+
+      ;; --- INIT-CORE LAYER (placed by Guix Home) ---
+      (let ((f (expand-file-name "init-core.el" user-emacs-directory)))
+        (when (file-exists-p f)
+          (condition-case err (load f nil t)
+            (error (message "init-core.el failed: %S" err)))))
 
       (require 'envrc)
       (envrc-global-mode)
