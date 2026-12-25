@@ -76,6 +76,7 @@ in {
       nix-mode
       markdown-mode
       web-mode
+      emmet-mode
       rescript-mode
       lfe-mode
       clojure-mode cider
@@ -1084,11 +1085,19 @@ in {
       ;; EGLOT - LSP server registrations
       ;; ============================================================
       (with-eval-after-load 'eglot
+        ;; TypeScript + Tailwind through the rass multiplexer. The language IDs
+        ;; matter: Tailwind only recognises TSX documents as "typescriptreact".
         (add-to-list 'eglot-server-programs
-                     '((js-ts-mode typescript-ts-mode tsx-ts-mode) .
-                       ("typescript-language-server" "--stdio")))
+                     '(((js-mode :language-id "javascript")
+                        (js-ts-mode :language-id "javascript")
+                        (tsx-ts-mode :language-id "typescriptreact")
+                        (typescript-ts-mode :language-id "typescript"))
+                       . ("rass" "--" "typescript-language-server" "--stdio"
+                          "--" "tailwindcss-language-server" "--stdio")))
+        ;; HTML + Tailwind. Tailwind first, because the first server answers hover.
         (add-to-list 'eglot-server-programs
-                     '(html-mode . ("vscode-html-language-server" "--stdio")))
+                     '(html-mode . ("rass" "--" "tailwindcss-language-server" "--stdio"
+                                    "--" "vscode-html-language-server" "--stdio")))
         (add-to-list 'eglot-server-programs
                      '(css-ts-mode . ("vscode-css-language-server" "--stdio")))
         (add-to-list 'eglot-server-programs
@@ -1098,8 +1107,20 @@ in {
                       typescript-ts-mode-hook
                       tsx-ts-mode-hook
                       css-ts-mode-hook
-                      json-ts-mode-hook))
+                      json-ts-mode-hook
+                      html-mode-hook))
         (add-hook hook #'eglot-ensure))
+
+      ;; Emmet: only in markup/style modes, never globally.
+      (use-package emmet-mode
+        :ensure nil  ;; provided by Nix
+        :hook ((html-mode mhtml-mode web-mode css-ts-mode tsx-ts-mode) . emmet-mode)
+        :bind (:map emmet-mode-keymap
+               ("C-j" . nil)                 ;; back to plain newline
+               ("C-l" . emmet-expand-line))  ;; expand abbreviation
+        :config
+        (setq emmet-expand-jsx-className? t           ;; class -> className in JSX
+              emmet-move-cursor-between-quotes t))
 
       ;; ============================================================
       ;; TESTS & COMPILATION - Jest via `compile', Evil leader keys
