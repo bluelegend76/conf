@@ -18,6 +18,7 @@
     ../modules/editors/vscode.nix
     ../modules/desktop/wayland-wm.nix
     ../modules/services/sync.nix
+    ../modules/ai/agents.nix
     # ../modules/audio/midish.nix
     #   ~/SyncThing/rsc/tmpl/ngix/hask-euterp/
     inputs.sops-nix.homeManagerModules.sops

@@ -20,7 +20,7 @@ in {
       # evil-commentary (gc, gcc)
       # evil-numbers (i.e. c-a, c-x)
         # evil-goggles
-      # TODO: Activate evil-escape
+      evil-escape
       doom-themes doom-modeline
       paredit
       mu4e
@@ -50,6 +50,7 @@ in {
       # logseq-mode outline-indent-mode origami
       gptel          # (Optional) If you want to use LLMs inside Org buffers
       ellama
+      agent-shell
       ## vimish folds
       # avy
       # ivy swiper counsel
@@ -459,6 +460,13 @@ in {
        "ar" 'ellama-code-review
        "at" 'ellama-translate
        "aS" 'ellama-summarize)
+
+      (use-package agent-shell
+        :ensure nil  ;; provided by Nix
+        :commands (agent-shell
+                   agent-shell-omp-start
+                   agent-shell-anthropic-start-claude-code))
+
 
       ;; Mapping for Color-Themes Menu
       (general-define-key
