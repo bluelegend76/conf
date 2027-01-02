@@ -1,5 +1,10 @@
 { pkgs, config, ... }:
 # ____
+# tabedit init-core-resource.el
+# tabedit ../../guix-home/files/emacs/init-core.el
+# ----
+# tabedit init-core-resource-1.el
+# tabedit init.el
 
 let
   myEmacs = (pkgs.emacs-pgtk.override {
